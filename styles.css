@@ -1792,13 +1792,13 @@ select.input { appearance: none; -webkit-appearance: none; background-image: url
 
 
 /* ============ TOAST ============ */
-.toast-container { position: fixed; top: 74px; right: 16px; z-index: 200; display: flex; flex-direction: column; gap: 10px; max-width: min(90vw, 360px); }
+.toast-container { position: fixed; bottom: 74px; right: 16px; z-index: 200; display: flex; flex-direction: column-reverse; gap: 10px; max-width: min(90vw, 360px); }
 .toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; background: rgba(20, 26, 45, 0.65); border: var(--glass-border); border-left: 4px solid var(--primary); border-radius: var(--radius-sm); box-shadow: var(--shadow); font-size: 14px; animation: toastIn 0.28s ease; color: var(--text); backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%); }
 .toast.success { border-left-color: var(--success); }
 .toast.error { border-left-color: var(--danger); }
 .toast.info { border-left-color: var(--accent); }
 .toast.warning { border-left-color: var(--warning); }
-@keyframes toastIn { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes toastIn { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 .toast.hide { opacity: 0; transform: translateX(30px); transition: all 0.3s ease; }
 
 /* ── Inline Confirm bubble: hiện xác nhận ngay tại nút ── */
