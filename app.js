@@ -6721,9 +6721,6 @@ function setupSubPopupEvents() {
         '<div class="detail-main">' +
           '<header class="detail-header">' +
             '<h2 class="detail-title">' + esc(a.title || '') + '</h2>' +
-            (State.isAdmin
-              ? '<button type="button" class="btn btn-sm btn-primary detail-quick-update-btn" id="detailQuickUpdateBtn" data-anime="' + esc(a.id) + '" title="Cập nhật dữ liệu từ AniList">📋 Cập nhật AniList</button>'
-              : '') +
             (altNames.length ? '<div class="detail-aliases">' + altNames.join('') + '</div>' : '') +
           '</header>' +
           '<div class="detail-chips">' + chips.join('') + '</div>' +
@@ -6772,6 +6769,9 @@ function setupSubPopupEvents() {
         '<span class="watch-ico-sep" aria-hidden="true"></span>' +
         // Nút ✏️ Sửa — cùng dãy nút admin, bấm mở form sửa anime này
         '<button type="button" class="watch-ico edit" id="detailEditBtn" data-anime="' + esc(a.id) + '" title="Sửa thông tin anime này" aria-label="Sửa thông tin anime này">✏️</button>' +
+        (State.isAdmin
+          ? '<button type="button" class="watch-ico edit" id="detailQuickUpdateBtn" data-anime="' + esc(a.id) + '" title="Cập nhật dữ liệu từ AniList" aria-label="Cập nhật dữ liệu từ AniList">📋</button>'
+          : '') +
       '</div>'
     );
   }
