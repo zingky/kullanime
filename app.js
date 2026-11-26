@@ -6422,6 +6422,64 @@ function setupSubPopupEvents() {
     return prior.concat(rest);
   }
 
+  // Cập nhật nhanh dữ liệu AniList cho 1 anime đang mở chi tiết (chỉ admin)
+  async function quickUpdateAnimeData(animeId) {
+    if (!State.isAdmin) { toast('Bạn không có quyền.', 'error'); return; }
+    const a = State.animes.find((x) => String(x.id) === String(animeId)) || State.currentAnime;
+    if (!a) { toast('Không tìm thấy anime.', 'error'); return; }
+    const btn = $('#detailQuickUpdateBtn');
+    if (btn) btn.disabled = true;
+    toast('Đang cập nhật dữ liệu AniList cho ' + (a.title || ''), 'info');
+    try {
+      const media = await anilistFindMediaByTitle(a.title);
+      if (!media) { await sleep(400); toast('Không tìm thấy trên AniList.', 'warning', 4000); return; }
+      const mainStudio = anilistMainStudio(media);
+      const producers = anilistProducers(media).filter((p) => p !== mainStudio);
+      const patch = {
+        title_romaji: (media.title && media.title.romaji) || a.title_romaji || '',
+        title_native: (media.title && media.title.native) || a.title_native || '',
+        start_date: anilistDateStr(media.startDate) || a.start_date || '',
+        end_date: anilistDateStr(media.endDate) || a.end_date || '',
+        season: mapAnilistSeason(media.season) || a.season || '',
+        source: mapAnilistSource(media.source) || a.source || '',
+        hashtag: media.hashtag || a.hashtag || '',
+        producers
+      };
+      // Trạng thái phát hành
+      if (media.status === 'RELEASING') patch.status = 'Đang chiếu';
+      else if (media.status === 'NOT_YET_RELEASED') patch.status = 'Sắp chiếu';
+      else if (media.status === 'FINISHED') patch.status = 'Hoàn thành';
+      // Số tập
+      if (media.episodes != null) patch.total_episodes = media.episodes;
+      // Đánh giá cộng đồng (thang 100 → 10)
+      if (media.averageScore != null) patch.rating = Math.round((media.averageScore / 10) * 10) / 10;
+      // Studio: chỉ nếu chưa có
+      if (!a.studio) patch.studio = mainStudio;
+      // Tags: chỉ nếu chưa có
+      const mediaTags = (Array.isArray(media.tags) ? media.tags : [])
+        .filter((t) => t && t.name && !t.isMediaSpoiler && !t.isGeneralSpoiler)
+        .map((t) => ({ name: String(t.name).trim(), rank: Number(t.rank) || 0, spoiler: false }));
+      if (mediaTags.length && (!Array.isArray(a.tags) || !a.tags.length)) patch.tags = mediaTags;
+      // Liên kết
+      const freshLinks = anilistLinksFromMedia(media);
+      if (freshLinks.length) patch.links = mergeLinksByKind(a.links || [], freshLinks);
+      const { error } = await State.supabase.from('animes').update(patch).eq('id', a.id);
+      if (error) throw error;
+      Object.assign(a, patch);
+      if (State.currentAnime && String(State.currentAnime.id) === String(a.id)) {
+        State.currentAnime = a;
+        renderAnimeDetail(a);
+      }
+      if (typeof renderAnimeGrid === 'function') renderAnimeGrid();
+      toast('Đã cập nhật dữ liệu AniList cho ' + (a.title || ''), 'success', 5000);
+    } catch (err) {
+      console.warn('Lỗi cập nhật nhanh AniList cho', a.title, err);
+      toast('Lỗi cập nhật: ' + (err && err.message ? err.message : err), 'error', 5000);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   function renderAnimeDetail(a) {
     const el = $('#animeDetail');
     const genres = Array.isArray(a.genres) ? a.genres : [];
@@ -6663,6 +6721,9 @@ function setupSubPopupEvents() {
         '<div class="detail-main">' +
           '<header class="detail-header">' +
             '<h2 class="detail-title">' + esc(a.title || '') + '</h2>' +
+            (State.isAdmin
+              ? '<button type="button" class="btn btn-sm btn-primary detail-quick-update-btn" id="detailQuickUpdateBtn" data-anime="' + esc(a.id) + '" title="Cập nhật dữ liệu từ AniList">📋 Cập nhật AniList</button>'
+              : '') +
             (altNames.length ? '<div class="detail-aliases">' + altNames.join('') + '</div>' : '') +
           '</header>' +
           '<div class="detail-chips">' + chips.join('') + '</div>' +
@@ -11094,6 +11155,18 @@ function setupSubPopupEvents() {
         const section = againBtn.closest('.detail-watch');
         const animeId = section && section.dataset.anime;
         if (animeId) recordWatch(animeId);
+      }
+    }, true);
+
+    // Nút "📋 Cập nhật AniList" trong modal chi tiết anime (chỉ admin)
+    $('#animeModal').addEventListener('click', (e) => {
+      const qBtn = e.target.closest('#detailQuickUpdateBtn');
+      if (qBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const animeId = qBtn.dataset.anime;
+        if (animeId) quickUpdateAnimeData(animeId);
+        return;
       }
     }, true);
 
