@@ -9523,8 +9523,10 @@ function setupSubPopupEvents() {
     let skipped = 0;
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
-      // Bỏ qua anime đã có đầy đủ dữ liệu bổ sung (title_native + season + start_date + source)
-      if (a.title_native && a.season && a.start_date && a.source) { skipped++; continue; }
+      // Bỏ qua nếu anime đã Hoàn thành và đã có đầy đủ thông tin cơ bản
+      if (a.status === 'Hoàn thành' && a.title_native && a.season && a.start_date && a.source) {
+        skipped++; continue;
+      }
       toast('Cập nhật dữ liệu AniList: ' + (i + 1) + '/' + list.length + ' — ' + (a.title || ''), 'info');
       try {
         const media = await anilistFindMediaByTitle(a.title);
@@ -9543,6 +9545,18 @@ function setupSubPopupEvents() {
           // Studio chính: chỉ ghi đè nếu chưa có studio
           producers
         };
+        // Cập nhật trạng thái phát hành từ AniList (Đang chiếu / Sắp chiếu / Hoàn thành)
+        if (media.status === 'RELEASING') patch.status = 'Đang chiếu';
+        else if (media.status === 'NOT_YET_RELEASED') patch.status = 'Sắp chiếu';
+        else if (media.status === 'FINISHED') patch.status = 'Hoàn thành';
+        // Số tập: cập nhật nếu AniList có dữ liệu
+        if (media.episodes != null) {
+          patch.total_episodes = media.episodes;
+        }
+        // Đánh giá cộng đồng: cập nhật nếu AniList có averageScore (thang 100 → 10)
+        if (media.averageScore != null) {
+          patch.rating = Math.round((media.averageScore / 10) * 10) / 10;
+        }
         // Tags: chỉ cập nhật nếu anime chưa có tag (tránh ghi đè tag admin chỉnh tay)
         const mediaTags = (Array.isArray(media.tags) ? media.tags : [])
           .filter((t) => t && t.name && !t.isMediaSpoiler && !t.isGeneralSpoiler)
@@ -9569,7 +9583,7 @@ function setupSubPopupEvents() {
 
   // Tìm Media AniList theo tên (kèm toàn bộ thông tin bổ sung) — dùng cho backfill dữ liệu
   async function anilistFindMediaByTitle(title) {
-    const gql = 'query ($search: String) { Page(page: 1, perPage: 1) { media(search: $search, type: ANIME, isAdult: false) { id title { romaji english native } synonyms startDate { year month day } endDate { year month day } season source hashtag studios(isMain: true) { nodes { id name isAnimationStudio } } tags { name rank isMediaSpoiler isGeneralSpoiler } externalLinks { site url color icon type } } } }';
+    const gql = 'query ($search: String) { Page(page: 1, perPage: 1) { media(search: $search, type: ANIME, isAdult: false) { id title { romaji english native } synonyms startDate { year month day } endDate { year month day } season source hashtag status episodes averageScore studios(isMain: true) { nodes { id name isAnimationStudio } } tags { name rank isMediaSpoiler isGeneralSpoiler } externalLinks { site url color icon type } } } }';
     const data = await anilistGraphQL(gql, { search: title });
     const m = data && data.data && data.data.Page && data.data.Page.media;
     if (m && m[0]) return m[0];
