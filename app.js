@@ -505,7 +505,10 @@
         '<span class="ic-msg">' + msg + '</span>' +
         '<button type="button" class="ic-yes">✓ ' + confirmLabel + '</button>' +
         '<button type="button" class="ic-no">✗</button>';
-      document.body.appendChild(bubble);
+      // Khi fullscreen: append bubble vào .video-wrap (cùng top layer với video)
+      // để không bị Fullscreen API ẩn các phần tử nằm ngoài top layer.
+      var fsTarget = (document.fullscreenElement || document.webkitFullscreenElement) && $('.video-wrap');
+      (fsTarget || document.body).appendChild(bubble);
       // Căn vị trí ngay dưới / cạnh anchor
       var rect = anchor.getBoundingClientRect();
       var bTop = rect.bottom + window.scrollY + 6;
