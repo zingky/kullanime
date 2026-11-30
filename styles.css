@@ -1803,12 +1803,13 @@ select.input { appearance: none; -webkit-appearance: none; background-image: url
 
 /* ── Inline Confirm bubble: hiện xác nhận ngay tại nút ── */
 .ic-confirm-bubble {
-  position: absolute; z-index: 400; max-width: min(320px, 90vw);
+  position: fixed; z-index: 2147483647; max-width: min(320px, 90vw);
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 8px 10px; border-radius: 10px; font-size: 11px; line-height: 1.35;
   color: #fff; background: rgba(20, 26, 45, 0.96);
   border: 1px solid rgba(255, 107, 107, 0.45); box-shadow: 0 8px 24px rgba(0,0,0,0.5);
   animation: icPop .16s ease;
+  pointer-events: auto;
 }
 @keyframes icPop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 .ic-confirm-bubble .ic-msg { flex: 1 1 auto; min-width: 150px; color: #ffd9d9; }
