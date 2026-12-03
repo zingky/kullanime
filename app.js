@@ -5711,10 +5711,19 @@ function setupSubPopupEvents() {
     // Nút "Now" — lọc anime của MÙA HIỆN TẠI theo thời gian bấm (season + năm hiện tại).
     // Lọc RIÊNG, không đụng tới #seasonFilter / #yearFilter để chọn lọc tay của người dùng
     // khác không bị ghi đè.
+    // Hiển thị: tất cả anime của mùa hiện tại + anime của mùa trước nếu vẫn đang chiếu.
     if (State.seasonNow) {
-      const cs = nowSeasonKey();
-      const cy = new Date().getFullYear();
-      list = list.filter((a) => seasonKey(a.season) === cs && Number(a.year) === cy);
+      const info = nowSeasonInfo();
+      list = list.filter((a) => {
+        const s = seasonKey(a.season);
+        const y = Number(a.year);
+        // Mùa hiện tại: hiển thị tất cả anime của mùa này
+        if (s === info.season && y === info.year) return true;
+        // Mùa trước: chỉ hiển thị anime vẫn đang chiếu (chưa hoàn thành)
+        if (s === info.prevSeason && y === info.prevYear &&
+          (a.status === 'Đang chiếu' || a.status === 'RELEASING')) return true;
+        return false;
+      });
     }
     // Sắp xếp — theo mode trong State (đồng bộ với select #sortFilter)
     const mode = State.animeSortMode;
@@ -6056,14 +6065,27 @@ function setupSubPopupEvents() {
     }
   }
 
-  // Mùa hiện tại (spring/summer/fall/winter) theo tháng HIỆN TẠI của máy người dùng:
-  // 3-5 → Xuân · 6-8 → Hạ · 9-11 → Thu · 12,1,2 → Đông
+  // Mùa hiện tại (spring/summer/fall/winter) theo tháng HIỆN TẠI của máy người dùng.
+  // Chuẩn anime: 10-12 → Thu · 1-3 → Đông · 4-6 → Xuân · 7-9 → Hạ.
   function nowSeasonKey() {
     const m = new Date().getMonth() + 1;
-    if (m >= 3 && m <= 5) return 'spring';
-    if (m >= 6 && m <= 8) return 'summer';
-    if (m >= 9 && m <= 11) return 'fall';
-    return 'winter';
+    if (m >= 4 && m <= 6) return 'spring';
+    if (m >= 7 && m <= 9) return 'summer';
+    if (m >= 10 && m <= 12) return 'fall';
+    return 'winter'; // 1, 2, 3
+  }
+
+  // Trả về mùa hiện tại + mùa trước (để nút Now có thể gom anime cũ vẫn đang chiếu).
+  function nowSeasonInfo() {
+    const d = new Date();
+    const m = d.getMonth() + 1;
+    const y = d.getFullYear();
+    let season, year, prevSeason, prevYear;
+    if (m >= 1 && m <= 3) { season = 'winter'; year = y; prevSeason = 'fall'; prevYear = y - 1; }
+    else if (m >= 4 && m <= 6) { season = 'spring'; year = y; prevSeason = 'winter'; prevYear = y; }
+    else if (m >= 7 && m <= 9) { season = 'summer'; year = y; prevSeason = 'spring'; prevYear = y; }
+    else { season = 'fall'; year = y; prevSeason = 'summer'; prevYear = y; }
+    return { season, year, prevSeason, prevYear };
   }
 
   // Đồng bộ giao diện nút "Now" (viền sáng + aria-pressed) theo State.seasonNow
